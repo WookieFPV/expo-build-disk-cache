@@ -32,8 +32,8 @@
 		"access": "public"
 	},
 	"scripts": {
-		"build": "bun --bun tsup",
-		"build:dev": "bun --bun tsup --watch --clean false",
+		"build": "bun --bun tsdown",
+		"build:dev": "bun --bun tsdown --watch --no-clean",
 		"changeset": "changeset",
 		"test": "bun test",
 		"test:smoke": "node scripts/smoke-test.mjs",
@@ -58,7 +58,7 @@
 		"@tsconfig/bun": "1.0.12",
 		"@types/bun": "1.4.5",
 		"lefthook": "2.2.4",
-		"tsup": "9.0.0",
+		"tsdown": "0.23.8",
 		"typescript": "6.0.3"
 	},
 	"engines": {
