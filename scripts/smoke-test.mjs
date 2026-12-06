@@ -7,7 +7,7 @@
 //   if a dependency's `engines.node` excludes it), so CI on the lowest supported Node catches
 //   a dependency bump that silently raises our Node floor.
 //
-// Run `bun run build` first. Usage: `node scripts/smoke-test.mjs`
+// Run `bun run build` first. Usage: `node scripts/smoke-test.mjs` (Linux/macOS, as in CI)
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -15,7 +15,6 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const npm = process.platform === "win32" ? "npm.cmd" : "npm";
 
 if (!fs.existsSync(path.join(repoRoot, "dist", "index.js"))) {
 	console.error("dist/index.js is missing - run `bun run build` first.");
@@ -26,7 +25,7 @@ const workDir = fs.mkdtempSync(path.join(os.tmpdir(), "expo-build-disk-cache-smo
 const run = (cmd, args, cwd) => execFileSync(cmd, args, { cwd, stdio: "inherit" });
 
 try {
-	const packOutput = execFileSync(npm, ["pack", "--json", "--pack-destination", workDir], {
+	const packOutput = execFileSync("npm", ["pack", "--json", "--pack-destination", workDir], {
 		cwd: repoRoot,
 		encoding: "utf8",
 	});
@@ -39,7 +38,7 @@ try {
 		JSON.stringify({ name: "smoke-consumer", version: "1.0.0", private: true }, null, 2),
 	);
 	run(
-		npm,
+		"npm",
 		[
 			"install",
 			"--engine-strict",
