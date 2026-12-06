@@ -36,13 +36,15 @@
 		"build:dev": "bun --bun tsup --watch --clean false",
 		"changeset": "changeset",
 		"test": "bun test",
+		"test:smoke": "node scripts/smoke-test.mjs",
+		"check:engines": "bun scripts/check-engines.ts",
 		"test:perf": "PERF_TESTS=1 bun test src/__tests__/resolveBuildCache.perf.test.ts",
 		"lint": "bunx biome check --fix",
 		"lint:CI": "bunx biome check",
 		"release": "changeset publish",
 		"typecheck": "tsc",
 		"version-packages": "changeset version",
-		"prepublishOnly": "bun run typecheck && bun run lint:CI && bun test && bun run build"
+		"prepublishOnly": "bun run typecheck && bun run lint:CI && bun run check:engines && bun test && bun run build"
 	},
 	"dependencies": {
 		"cosmiconfig": "^9.0.0",
