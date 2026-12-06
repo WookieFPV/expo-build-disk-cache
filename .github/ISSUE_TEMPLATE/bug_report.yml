@@ -1,0 +1,25 @@
+name: Bug report
+description: Something doesn't work as expected
+labels: ["bug"]
+body:
+  - type: textarea
+    attributes:
+      label: What happened?
+      description: Expected vs. actual behavior.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Versions
+      value: |
+        expo-build-disk-cache:
+        Expo SDK:
+        Node.js:
+        OS:
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Config and logs
+      description: "Your `buildCacheProvider` config and the output with `debug: true`."
+      render: shell

@@ -12,6 +12,7 @@ When a cached build is available, it launches almost instantly — skipping the 
 ### Requirements
 
 - Expo SDK 53+
+- Node.js 18+
 
 ### Installation
 
@@ -49,16 +50,6 @@ npm install --save-dev expo-build-disk-cache
 ---
 
 See the full [Configuration Guide](./Configuration.md) for advanced options, cache cleanup, CI setup, and remote caching.
-
----
-
-## 📦 Releases
-
-This repo uses Changesets.
-
-1. For any user-facing package change, run `bun run changeset` and commit the generated file in `.changeset/`.
-2. When changesets reach `main`, GitHub Actions opens or updates a release PR with the version bump and generated `CHANGELOG.md`.
-3. Merge that release PR to publish to npm.
 
 ---
 
