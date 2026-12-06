@@ -49,7 +49,7 @@
 		"env-paths": "^2.2.1"
 	},
 	"devDependencies": {
-		"@biomejs/biome": "2.6.9",
+		"@biomejs/biome": "2.6.10",
 		"@changesets/cli": "3.1.0",
 		"@expo/config": "58.0.13",
 		"@total-typescript/ts-reset": "0.6.1",
