@@ -37,7 +37,8 @@ const makeAppBundle = async (dir: string, files: Record<string, string>) => {
 const tempEntriesIn = async (dir: string) =>
 	(await fs.readdir(dir)).filter((name) => name.includes(tempMarker));
 
-const isRoot = process.getuid?.() === 0;
+// chmod 000 does not block reads for root, and does nothing on Windows.
+const cannotMakeUnreadable = process.getuid?.() === 0 || process.platform === "win32";
 
 describe("fileCache write — atomic", () => {
 	let workDir: string;
@@ -70,7 +71,7 @@ describe("fileCache write — atomic", () => {
 		expect(await tempEntriesIn(cacheDir)).toEqual([]);
 	});
 
-	it.skipIf(isRoot)(
+	it.skipIf(cannotMakeUnreadable)(
 		"leaves no cache entry when the copy fails halfway (no partial build served as a hit)",
 		async () => {
 			// Regression test: the build used to be copied straight to its final path, so an
