@@ -52,6 +52,7 @@
 	},
 	"devDependencies": {
 		"@biomejs/biome": "2.6.10",
+		"@changesets/changelog-github": "2.0.1",
 		"@changesets/cli": "3.1.0",
 		"@expo/config": "58.0.13",
 		"@total-typescript/ts-reset": "0.6.1",
