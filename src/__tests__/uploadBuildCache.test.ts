@@ -8,8 +8,9 @@ import DiskBuildCacheProvider from "../index.ts";
 import type { ResolveBuildCacheProps } from "../types/buildCacheProvider.ts";
 import { mockAppBuild } from "./mockAppBuild.ts";
 
-// Define a temporary directory for tests
-const TEMP_DIR = path.join(os.tmpdir(), "disk-cache-test");
+import { testRoot } from "./test-setup.ts";
+
+const TEMP_DIR = path.join(testRoot, "disk-cache-test");
 
 const baseOptions: Omit<ResolveBuildCacheProps, "fingerprintHash"> = {
 	platform: "android",
@@ -82,7 +83,7 @@ describe("uploadBuildCache", () => {
 			args,
 		);
 		expect(result).toBeString();
-		expect(result).toInclude(args.cacheDir.replace("~", os.homedir));
+		expect(result).toInclude(customCacheDir);
 		expect(result?.endsWith(`/fingerprint.${fingerprintHash}.apk`)).toBeTrue();
 
 		const appFile = file(result as string);
@@ -90,7 +91,7 @@ describe("uploadBuildCache", () => {
 	});
 
 	it("should return null when buildPath is an empty string", async () => {
-		const args: Partial<Config> = { cacheDir: "~/my-cache-dir/" };
+		const args: Partial<Config> = { cacheDir: path.join(TEMP_DIR, "my-cache-dir") };
 
 		const result = await DiskBuildCacheProvider.uploadBuildCache(
 			{

@@ -1,9 +1,9 @@
 import path from "node:path";
 import { file } from "bun";
-import env from "env-paths";
-import { packageName } from "../config/config.ts";
+import { testRoot } from "./test-setup.ts";
 
-const tmpDir = env(packageName, { suffix: "tests" }).temp;
+/** Stand-in for a project's build output dir; deleted with the rest of the test root. */
+const tmpDir = path.join(testRoot, "builds");
 
 export const mockAppBuild = async (fingerprintHash: string) => {
 	const appFile = file(path.join(tmpDir, `fingerprint.${fingerprintHash}.apk`));

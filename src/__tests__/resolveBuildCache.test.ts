@@ -1,10 +1,11 @@
 import { describe, expect, it } from "bun:test";
 import os from "node:os";
+import path from "node:path";
 import DiskBuildCacheProvider from "../index.ts";
 import { texts } from "../texts.ts";
 import type { ResolveBuildCacheProps } from "../types/buildCacheProvider.ts";
 import { mockAppBuild } from "./mockAppBuild.ts";
-import { mockLogger } from "./test-setup.ts";
+import { mockLogger, testRoot } from "./test-setup.ts";
 
 const baseOptions: Omit<ResolveBuildCacheProps, "fingerprintHash"> = {
 	platform: "android",
@@ -26,7 +27,7 @@ describe("resolveBuildCache", () => {
 
 	it("should resolve build cache without crashing when args are defined", async () => {
 		const options = { ...baseOptions, fingerprintHash: crypto.randomUUID() };
-		const args = { cacheDir: "~/my-cache-dir/" };
+		const args = { cacheDir: path.join(testRoot, "my-cache-dir") };
 
 		const result = await DiskBuildCacheProvider.resolveBuildCache(options, args);
 		expect(result).toBeNull();
@@ -64,6 +65,7 @@ describe("resolveBuildCache", () => {
 
 	it("should use cacheDir from args when resolving and uploading build cache", async () => {
 		const options = { ...baseOptions, fingerprintHash: crypto.randomUUID() };
+		// Keeps the "~" form to cover home dir expansion; test-setup points the home dir into testRoot.
 		const args = { cacheDir: "~/my-cache-dir/" };
 
 		const resultRead1 = await DiskBuildCacheProvider.resolveBuildCache(options, args);
@@ -77,6 +79,7 @@ describe("resolveBuildCache", () => {
 			args,
 		);
 		expect(resultWrite).toBeString();
-		expect(resultWrite).toInclude(args.cacheDir.replace("~", os.homedir));
+		expect(resultWrite).toStartWith(path.join(os.homedir(), "my-cache-dir"));
+		expect(resultWrite).toStartWith(testRoot);
 	});
 });
