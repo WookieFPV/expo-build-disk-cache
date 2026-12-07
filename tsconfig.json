@@ -1,7 +1,6 @@
 {
 	"extends": "@tsconfig/bun/tsconfig.json",
 	"compilerOptions": {
-		"ignoreDeprecations": "6.0",
 		"noEmit": true,
 		"types": ["bun", "node"]
 	}
