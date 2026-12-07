@@ -8,14 +8,20 @@ import { formatBytes } from "../file/formatBytes.ts";
 import { logger } from "../logger.ts";
 import type { ResolveBuildCacheProps, UploadBuildCacheProps } from "../types/buildCacheProvider.ts";
 import { tryCatch } from "../utils/tryCatch.ts";
-import { readAppFiles, readTempEntries, tempMarker } from "./filterFiles.ts";
+import { readAppFiles } from "./filterFiles.ts";
 
 const DAY_MS = 1000 * 60 * 60 * 24;
 
 /**
- * An in-progress write older than this is treated as abandoned (the process was killed mid-copy)
- * and removed by cleanup. Generous on purpose: a concurrent `expo run` may still be copying a large
- * `.app` bundle, and deleting its temp copy would fail that write.
+ * Builds are copied into this folder inside the cache directory and renamed into place once
+ * complete. Being on the same disk as the cache entries is what makes that rename all-or-nothing.
+ */
+export const stagingDirName = ".staging";
+
+/**
+ * A staged copy older than this is treated as abandoned (the process was killed mid-copy) and
+ * removed by cleanup. Generous on purpose: a concurrent `expo run` may still be copying a large
+ * `.app` bundle, and deleting its staged copy would fail that write.
  */
 const ABANDONED_WRITE_MS = DAY_MS;
 
@@ -29,14 +35,18 @@ export const fileCacheFactory = (
 	const appPath = getPath(args);
 
 	/**
-	 * Copies the build next to its final path and renames it into place, so the cache entry only
+	 * Copies the build into the staging folder and renames it into place, so the cache entry only
 	 * appears once it is complete. Copying straight to the final path left a partial `.app`/`.apk`
 	 * behind when the copy was interrupted (Ctrl+C, full disk), and later runs installed it as a hit.
 	 * The rename also keeps concurrent writers of the same entry from interleaving their copies.
 	 */
 	const cacheWrite = async (buildPath: string): Promise<void> => {
-		await fs.mkdir(path.dirname(appPath), { recursive: true });
-		const tempPath = `${appPath}${tempMarker}${process.pid}-${randomUUID().slice(0, 8)}`;
+		const stagingDir = path.join(path.dirname(appPath), stagingDirName);
+		await fs.mkdir(stagingDir, { recursive: true });
+		const tempPath = path.join(
+			stagingDir,
+			`${path.basename(appPath)}-${process.pid}-${randomUUID().slice(0, 8)}`,
+		);
 		try {
 			await fs.cp(buildPath, tempPath, { recursive: true, verbatimSymlinks: true });
 			const { error } = await tryCatch(fs.rename(tempPath, appPath));
@@ -48,11 +58,12 @@ export const fileCacheFactory = (
 		}
 	};
 
-	/** Removes temp copies left behind by writes that were killed before they could clean up. */
+	/** Removes staged copies left behind by writes that were killed before they could clean up. */
 	const removeAbandonedWrites = async (now: number) => {
-		const { data: entries } = await tryCatch(readTempEntries(cacheDir));
+		const stagingDir = path.join(cacheDir, stagingDirName);
+		const { data: entries } = await tryCatch(fs.readdir(stagingDir));
 		for (const entry of entries ?? []) {
-			const entryPath = path.join(cacheDir, entry);
+			const entryPath = path.join(stagingDir, entry);
 			const { data: stats } = await tryCatch(fs.lstat(entryPath));
 			if (!stats || now - stats.mtimeMs < ABANDONED_WRITE_MS) continue;
 			logger.debug(`  • ${entry} ➔ abandoned write ➔ 🗑️ `);
@@ -100,7 +111,7 @@ export const fileCacheFactory = (
 	const cleanupCacheFiles = async (): Promise<CleanupResult> => {
 		const empty: CleanupResult = { deletedCount: 0, deletedSize: 0 };
 		const now = Date.now();
-		// Runs even with GC disabled: a temp copy is never a usable build, only wasted disk.
+		// Runs even with GC disabled: a staged copy is never a usable build, only wasted disk.
 		await removeAbandonedWrites(now);
 		if (cacheGcTimeDays === -1) return empty;
 		await tryCatch(fs.mkdir(cacheDir, { recursive: true }));

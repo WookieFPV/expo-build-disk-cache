@@ -5,8 +5,7 @@ import path from "node:path";
 import type { Config } from "../../config/config.ts";
 import { fileExists } from "../../file/fileExists.ts";
 import type { ResolveBuildCacheProps } from "../../types/buildCacheProvider.ts";
-import { fileCacheFactory } from "../fileCache.ts";
-import { tempMarker } from "../filterFiles.ts";
+import { fileCacheFactory, stagingDirName } from "../fileCache.ts";
 
 const DAY_MS = 1000 * 60 * 60 * 24;
 
@@ -34,8 +33,9 @@ const makeAppBundle = async (dir: string, files: Record<string, string>) => {
 	return dir;
 };
 
-const tempEntriesIn = async (dir: string) =>
-	(await fs.readdir(dir)).filter((name) => name.includes(tempMarker));
+/** What is left in the staging folder of a cache directory (none of it a usable build). */
+const stagedIn = async (cacheDir: string) =>
+	fs.readdir(path.join(cacheDir, stagingDirName)).catch(() => []);
 
 // chmod 000 does not block reads for root, and does nothing on Windows.
 const cannotMakeUnreadable = process.getuid?.() === 0 || process.platform === "win32";
@@ -57,7 +57,7 @@ describe("fileCache write — atomic", () => {
 		await fs.rm(workDir, { recursive: true, force: true });
 	});
 
-	it("copies an .app bundle into place and leaves no temp copy behind", async () => {
+	it("copies an .app bundle into place and leaves nothing in the staging folder", async () => {
 		const build = await makeAppBundle(path.join(workDir, "build.app"), {
 			Info: "plist",
 			"Frameworks/lib": "binary",
@@ -68,7 +68,7 @@ describe("fileCache write — atomic", () => {
 
 		expect(await fs.readFile(path.join(appPath, "Frameworks/lib"), "utf8")).toBe("binary");
 		expect(await cache.has()).toBe(true);
-		expect(await tempEntriesIn(cacheDir)).toEqual([]);
+		expect(await stagedIn(cacheDir)).toEqual([]);
 	});
 
 	it.skipIf(cannotMakeUnreadable)(
@@ -86,7 +86,7 @@ describe("fileCache write — atomic", () => {
 			await expect(cache.write(build)).rejects.toThrow();
 
 			expect(await cache.has()).toBe(false);
-			expect(await tempEntriesIn(cacheDir)).toEqual([]);
+			expect(await stagedIn(cacheDir)).toEqual([]);
 		},
 	);
 
@@ -104,7 +104,7 @@ describe("fileCache write — atomic", () => {
 		]);
 
 		expect(await fs.readFile(path.join(appPath, "Frameworks/lib"), "utf8")).toBe("binary");
-		expect(await tempEntriesIn(cacheDir)).toEqual([]);
+		expect(await stagedIn(cacheDir)).toEqual([]);
 	});
 
 	it("rejects without creating an entry when the build path does not exist", async () => {
@@ -113,7 +113,7 @@ describe("fileCache write — atomic", () => {
 		await expect(cache.write(path.join(workDir, "missing.app"))).rejects.toThrow();
 
 		expect(await fileExists(appPath)).toBe(false);
-		expect(await tempEntriesIn(cacheDir)).toEqual([]);
+		expect(await stagedIn(cacheDir)).toEqual([]);
 	});
 });
 
@@ -128,8 +128,8 @@ describe("fileCache cleanup — abandoned writes", () => {
 		await fs.rm(cacheDir, { recursive: true, force: true });
 	});
 
-	const makeTempEntry = async (name: string, ageDays: number) => {
-		const entry = path.join(cacheDir, name);
+	const makeStagedEntry = async (name: string, ageDays: number) => {
+		const entry = path.join(cacheDir, stagingDirName, name);
 		await fs.mkdir(path.join(entry, "nested"), { recursive: true });
 		await fs.writeFile(path.join(entry, "nested", "binary"), "partial");
 		const t = new Date(Date.now() - ageDays * DAY_MS);
@@ -137,22 +137,22 @@ describe("fileCache cleanup — abandoned writes", () => {
 		return entry;
 	};
 
-	it("removes a temp copy older than a day and keeps a recent one (a write still in progress)", async () => {
-		const abandoned = await makeTempEntry(`fingerprint.old.app${tempMarker}123-abcd1234`, 2);
-		const inProgress = await makeTempEntry(`fingerprint.new.app${tempMarker}456-abcd1234`, 0);
+	it("removes a staged copy older than a day and keeps a recent one (a write still in progress)", async () => {
+		const abandoned = await makeStagedEntry("fingerprint.old.app-123-abcd1234", 2);
+		const inProgress = await makeStagedEntry("fingerprint.new.app-456-abcd1234", 0);
 
 		const inUse = path.join(cacheDir, "fingerprint.in-use.app");
 		const result = await fileCacheFactory(baseArgs, makeConfig(cacheDir, inUse)).cleanup();
 
 		expect(await fileExists(abandoned)).toBe(false);
 		expect(await fileExists(inProgress)).toBe(true);
-		// Temp copies are not cache entries, so they do not count as deleted builds.
+		// Staged copies are not cache entries, so they do not count as deleted builds.
 		expect(result.deletedCount).toBe(0);
 	});
 
-	it("removes abandoned temp copies even when cleanup of old builds is disabled", async () => {
-		// cacheGcTimeDays: -1 keeps every build. A temp copy is not a build: it can never be served.
-		const abandoned = await makeTempEntry(`fingerprint.old.app${tempMarker}123-abcd1234`, 30);
+	it("removes abandoned staged copies even when cleanup of old builds is disabled", async () => {
+		// cacheGcTimeDays: -1 keeps every build. A staged copy is not a build: it can never be served.
+		const abandoned = await makeStagedEntry("fingerprint.old.app-123-abcd1234", 30);
 
 		const inUse = path.join(cacheDir, "fingerprint.in-use.app");
 		await fileCacheFactory(baseArgs, {
