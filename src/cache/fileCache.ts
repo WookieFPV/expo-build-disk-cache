@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import type { Config } from "../config/config.ts";
@@ -7,9 +8,16 @@ import { formatBytes } from "../file/formatBytes.ts";
 import { logger } from "../logger.ts";
 import type { ResolveBuildCacheProps, UploadBuildCacheProps } from "../types/buildCacheProvider.ts";
 import { tryCatch } from "../utils/tryCatch.ts";
-import { readAppFiles } from "./filterFiles.ts";
+import { readAppFiles, readTempEntries, tempMarker } from "./filterFiles.ts";
 
 const DAY_MS = 1000 * 60 * 60 * 24;
+
+/**
+ * An in-progress write older than this is treated as abandoned (the process was killed mid-copy)
+ * and removed by cleanup. Generous on purpose: a concurrent `expo run` may still be copying a large
+ * `.app` bundle, and deleting its temp copy would fail that write.
+ */
+const ABANDONED_WRITE_MS = DAY_MS;
 
 export type CleanupResult = { deletedCount: number; deletedSize: number };
 
@@ -20,9 +28,36 @@ export const fileCacheFactory = (
 	const { cacheGcTimeDays, getPath, cacheDir, debug } = config;
 	const appPath = getPath(args);
 
+	/**
+	 * Copies the build next to its final path and renames it into place, so the cache entry only
+	 * appears once it is complete. Copying straight to the final path left a partial `.app`/`.apk`
+	 * behind when the copy was interrupted (Ctrl+C, full disk), and later runs installed it as a hit.
+	 * The rename also keeps concurrent writers of the same entry from interleaving their copies.
+	 */
 	const cacheWrite = async (buildPath: string): Promise<void> => {
 		await fs.mkdir(path.dirname(appPath), { recursive: true });
-		await fs.cp(buildPath, appPath, { recursive: true, verbatimSymlinks: true });
+		const tempPath = `${appPath}${tempMarker}${process.pid}-${randomUUID().slice(0, 8)}`;
+		try {
+			await fs.cp(buildPath, tempPath, { recursive: true, verbatimSymlinks: true });
+			const { error } = await tryCatch(fs.rename(tempPath, appPath));
+			// Renaming a directory onto a non-empty one fails (ENOTEMPTY/EEXIST/EPERM by platform).
+			// That means a concurrent run already saved this entry, which has the same fingerprint.
+			if (error && !(await fileExists(appPath))) throw error;
+		} finally {
+			await tryCatch(fs.rm(tempPath, { recursive: true, force: true }));
+		}
+	};
+
+	/** Removes temp copies left behind by writes that were killed before they could clean up. */
+	const removeAbandonedWrites = async (now: number) => {
+		const { data: entries } = await tryCatch(readTempEntries(cacheDir));
+		for (const entry of entries ?? []) {
+			const entryPath = path.join(cacheDir, entry);
+			const { data: stats } = await tryCatch(fs.lstat(entryPath));
+			if (!stats || now - stats.mtimeMs < ABANDONED_WRITE_MS) continue;
+			logger.debug(`  • ${entry} ➔ abandoned write ➔ 🗑️ `);
+			await tryCatch(fs.rm(entryPath, { recursive: true, force: true }));
+		}
 	};
 
 	const cacheHas = async (): Promise<boolean> => {
@@ -64,12 +99,14 @@ export const fileCacheFactory = (
 	 */
 	const cleanupCacheFiles = async (): Promise<CleanupResult> => {
 		const empty: CleanupResult = { deletedCount: 0, deletedSize: 0 };
+		const now = Date.now();
+		// Runs even with GC disabled: a temp copy is never a usable build, only wasted disk.
+		await removeAbandonedWrites(now);
 		if (cacheGcTimeDays === -1) return empty;
 		await tryCatch(fs.mkdir(cacheDir, { recursive: true }));
 
 		logger.info(`Deleting files older than: ${cacheGcTimeDays} days in ${cacheDir}`);
 
-		const now = Date.now();
 		let deletedCount = 0;
 		let deletedSize = 0;
 
