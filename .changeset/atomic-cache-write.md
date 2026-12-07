@@ -2,6 +2,12 @@
 "expo-build-disk-cache": patch
 ---
 
-Fix a broken build being used from the cache after an interrupted save. If saving a build to the cache was cut short (for example with Ctrl+C or a full disk), the partial copy was left in the cache, and the next `expo run` installed it as a cached build. Builds are now copied into a `.staging` folder inside the cache directory and only moved into the cache once complete. Two `expo run` processes saving the same build at the same time no longer fail. Leftover staged copies older than a day are removed during cache cleanup.
+Your build cache is now safe from interrupted saves. Hit Ctrl+C mid-save, run out of disk space, or have your machine crash, and the next `expo run` still only ever installs a complete build. Each build is now saved in full first and only then added to the cache, all in one step.
 
-A partial build saved by an earlier version cannot be detected. If a cached build crashes at launch, delete it from the cache directory (see `debug: true` logs for its path).
+Also in this release:
+
+- Run `expo run` in two terminals at once without worrying: when both save the same build, both succeed.
+- Leftovers from interrupted saves are cleaned up automatically after a day, even if you keep old builds forever (`cacheGcTimeDays: -1`).
+- Your existing cache keeps working as it is. Nothing needs rebuilding.
+
+One tip: older versions could leave a half-saved build behind. If a cached build ever crashes at launch, delete it from your cache directory (turn on `debug: true` to see its path) and the next run will save a fresh, complete copy.
