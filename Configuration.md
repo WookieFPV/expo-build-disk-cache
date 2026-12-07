@@ -111,3 +111,9 @@ Then enable EAS remote caching by setting `remotePlugin` to `eas` in your option
   }
 }
 ```
+
+---
+
+## Release Builds and JS Changes
+
+The cache key is the native [fingerprint](https://docs.expo.dev/versions/latest/sdk/fingerprint/), which doesn't include JS. Debug builds load JS from Metro, so that's fine. Release builds embed the JS bundle, so a cache hit brings back the JS from the cached build. If you need current JS in a Release build (e.g. for E2E tests), add your JS sources to the fingerprint via `extraSources` in `fingerprint.config.js`.

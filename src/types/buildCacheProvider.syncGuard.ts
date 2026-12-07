@@ -1,6 +1,6 @@
 /**
  * This package has no dependency on any Expo package at runtime or peer level:
- * 0.7.6 dropped `@expo/config` and 0.7.7 dropped `@expo/cli` (see both
+ * 0.7.6 dropped `@expo/config` and 0.8.0 dropped `@expo/cli` (see both
  * CHANGELOG entries). It instead maintains a local copy of the
  * build-cache-provider types in ./buildCacheProvider.ts. `@expo/config`
  * stays as a devDependency purely so this file can catch drift: if a future
