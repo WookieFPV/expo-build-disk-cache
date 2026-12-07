@@ -39,11 +39,6 @@
 			"description": "cosmiconfig 10 requires Node ^22.18 || >=24, but this package supports Node >=18. Revisit when the package raises its own engines.node floor (planned for 0.9.0).",
 			"matchPackageNames": ["cosmiconfig"],
 			"allowedVersions": "<10"
-		},
-		{
-			"description": "tsup (rollup-plugin-dts) needs the TypeScript compiler API to emit dist/index.d.ts; TS 7 has none, and tsup 9 still calls it directly even with @typescript/typescript6 installed. Revisit when tsup supports TS 7.",
-			"matchPackageNames": ["typescript"],
-			"allowedVersions": "<7"
 		}
 	],
 	"schedule": ["every weekend"],
