@@ -8,9 +8,28 @@
 			"automerge": true
 		},
 		{
+			"description": "Batch routine tooling bumps into one weekly PR instead of one PR (and one commit on main) per patch release.",
 			"matchDepTypes": ["devDependencies"],
 			"matchUpdateTypes": ["minor", "patch"],
+			"groupName": "dev dependencies (non-major)",
 			"automerge": true
+		},
+		{
+			"description": "Same for pinned GitHub Actions.",
+			"matchManagers": ["github-actions"],
+			"matchUpdateTypes": ["minor", "patch", "digest"],
+			"groupName": "GitHub Actions (non-major)",
+			"automerge": true
+		},
+		{
+			"description": "Runtime dependency updates that change package.json ship to every user: never automerge, and require a changeset (enforced by scripts/check-changeset.ts in CI).",
+			"matchDepTypes": ["dependencies"],
+			"matchUpdateTypes": ["major"],
+			"automerge": false,
+			"addLabels": ["runtime-dependency"],
+			"prBodyNotes": [
+				"**Runtime dependency major update.** Check the new version's `engines.node` (`bun run check:engines`) and add a changeset (`bun run changeset`) before merging - this ships to every user."
+			]
 		},
 		{
 			"matchPackageNames": ["env-paths"],

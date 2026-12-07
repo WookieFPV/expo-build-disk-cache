@@ -42,6 +42,26 @@ jobs:
       - name: Run build
         run: bun run build
 
+  # A PR that changes runtime dependencies or engines must ship a changeset (see
+  # scripts/check-changeset.ts). Dev-dependency, CI and docs PRs are not affected.
+  changeset-guard:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+
+      - name: Require a changeset for release-relevant package.json changes
+        run: bun scripts/check-changeset.ts "origin/${{ github.base_ref }}"
+
   # Unit tests run on Bun, but Expo CLI loads this package with Node. Install the packed tarball
   # into a throwaway project on every supported Node major and exercise the real entry point.
   node-smoke:
