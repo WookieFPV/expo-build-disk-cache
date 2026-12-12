@@ -58,8 +58,8 @@
 		"@total-typescript/ts-reset": "0.6.1",
 		"@tsconfig/bun": "1.0.12",
 		"@types/bun": "1.4.5",
-		"lefthook": "2.3.1",
-		"tsdown": "0.23.8",
+		"lefthook": "2.3.2",
+		"tsdown": "0.23.9",
 		"typescript": "7.0.2"
 	},
 	"engines": {
