@@ -1,7 +1,7 @@
 {
 	"name": "expo-build-disk-cache",
 	"description": "Cache Expo iOS and Android native builds on local disk to skip repeated compilations.",
-	"version": "0.8.1",
+	"version": "0.8.2",
 	"author": {
 		"name": "WookieFPV (Lukas Müller)",
 		"url": "https://github.com/WookieFPV"
