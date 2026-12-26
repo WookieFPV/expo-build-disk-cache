@@ -29,7 +29,9 @@ try {
 		cwd: repoRoot,
 		encoding: "utf8",
 	});
-	const tarball = path.join(workDir, JSON.parse(packOutput)[0].filename);
+	// npm <= 11 prints an array, npm 12 an object keyed by package name.
+	const [packed] = Object.values(JSON.parse(packOutput));
+	const tarball = path.join(workDir, packed.filename);
 
 	const consumerDir = path.join(workDir, "consumer");
 	fs.mkdirSync(consumerDir);
