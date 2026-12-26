@@ -51,15 +51,15 @@
 		"env-paths": "^2.2.1"
 	},
 	"devDependencies": {
-		"@biomejs/biome": "2.6.11",
+		"@biomejs/biome": "2.6.12",
 		"@changesets/changelog-github": "2.0.1",
 		"@changesets/cli": "3.2.0",
-		"@expo/config": "58.0.13",
+		"@expo/config": "58.0.14",
 		"@total-typescript/ts-reset": "0.6.1",
 		"@tsconfig/bun": "1.0.12",
 		"@types/bun": "1.4.5",
 		"lefthook": "2.3.3",
-		"tsdown": "0.23.10",
+		"tsdown": "0.23.11",
 		"typescript": "7.0.2"
 	},
 	"engines": {
