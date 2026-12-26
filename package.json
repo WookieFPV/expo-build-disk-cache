@@ -57,10 +57,10 @@
 		"@expo/config": "58.0.14",
 		"@total-typescript/ts-reset": "0.6.1",
 		"@tsconfig/bun": "1.0.12",
-		"@types/bun": "1.4.5",
+		"@types/bun": "1.5.0",
 		"lefthook": "2.3.3",
 		"tsdown": "0.23.11",
-		"typescript": "7.0.2"
+		"typescript": "7.1.2"
 	},
 	"engines": {
 		"node": ">=18.0.0"
